@@ -1,0 +1,240 @@
+/* Window chrome: Fluent caption bar, toolbar and toast. */
+
+.caption {
+    height: 52px;
+    display: flex;
+    align-items: stretch;
+    gap: 12px;
+    padding-left: 14px;
+    background: var(--bg-window);
+    border-bottom: 1px solid #2f2f2f;
+    user-select: none;
+}
+
+.caption__drag {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* All drag-region content is decorative: keep the mousedown target on the
+   element that actually carries `data-tauri-drag-region`. */
+.caption__drag * {
+    pointer-events: none;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.brand__mark {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, #2563eb, #22d3ee);
+    color: #ffffff;
+    flex: none;
+}
+
+.brand__mark svg {
+    width: 18px;
+    height: 18px;
+}
+
+.brand__text {
+    min-width: 0;
+}
+
+.brand__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.brand__title {
+    font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+
+.brand__subtitle {
+    font-size: 11.5px;
+    color: var(--text-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.chip {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: var(--accent);
+    background: rgba(96, 205, 255, 0.1);
+    border: 1px solid rgba(96, 205, 255, 0.28);
+    white-space: nowrap;
+}
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-right: 6px;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    border-radius: var(--radius-control);
+    border: 1px solid transparent;
+    background: #2d2d2d;
+    color: var(--text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.1s ease;
+}
+
+.btn svg {
+    width: 15px;
+    height: 15px;
+    flex: none;
+}
+
+.btn:hover {
+    background: #383838;
+}
+
+.btn:active {
+    background: #2a2a2a;
+    color: var(--text-secondary);
+}
+
+.btn--primary {
+    background: #2d2d2d;
+    border-color: #414141;
+}
+
+.btn--accent {
+    background: var(--accent-fill);
+    color: var(--accent-on);
+    font-weight: 600;
+}
+
+.btn--accent:hover {
+    background: var(--accent-fill-hover);
+}
+
+.btn--accent:active {
+    background: var(--accent-fill-pressed);
+}
+
+.btn:disabled {
+    background: #2a2a2a;
+    color: #7a7a7a;
+    border-color: transparent;
+    cursor: default;
+}
+
+.caption__buttons {
+    display: flex;
+    align-items: flex-start;
+    margin-left: 4px;
+}
+
+.capbtn {
+    width: 46px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: default;
+}
+
+.capbtn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #ffffff;
+}
+
+.capbtn:active {
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-tertiary);
+}
+
+.capbtn--close:hover {
+    background: #c42b1c;
+    color: #ffffff;
+}
+
+.capbtn--close:active {
+    background: #b1271a;
+}
+
+.capbtn svg {
+    width: 10px;
+    height: 10px;
+}
+
+/* Toast */
+.toast {
+    position: fixed;
+    right: 18px;
+    bottom: 18px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 460px;
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--text-primary);
+    background: #323232;
+    border: 1px solid var(--stroke);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-flyout);
+    animation: toast-in 0.14s ease-out;
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.toast__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: none;
+}
+
+.toast__dot--error {
+    background: var(--rose);
+}
+
+.toast__dot--success {
+    background: var(--green);
+}

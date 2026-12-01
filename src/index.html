@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAW denoise</title>
+    <link rel="stylesheet" href="css/tokens.css">
+    <link rel="stylesheet" href="css/shell.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/panels.css">
+</head>
+<body>
+
+    <!-- Fluent caption bar -->
+    <input id="fileInput" type="file" accept="image/*,.dng,.DNG,.tif,.tiff" style="display: none" />
+    <header class="caption" id="captionBar">
+        <div class="caption__drag" id="dragRegion" data-tauri-drag-region>
+            <div class="brand">
+                <div class="brand__mark" aria-hidden="true">
+                    <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+                    </svg>
+                </div>
+                <div class="brand__text">
+                    <div class="brand__row">
+                        <h1 class="brand__title">RAW denoise</h1>
+                        <span class="chip">True DNG Bayer + Chroma Engine</span>
+                    </div>
+                    <p class="brand__subtitle">Raw Bayer Hot-Pixel Rejection &amp; Zero-Purple-Shift Denoising</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <button id="btnSampleRaw" type="button" class="btn">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                <span>Load High-ISO Test</span>
+            </button>
+
+            <button id="btnOpenFile" type="button" class="btn btn--primary">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>Upload Photo / DNG</span>
+            </button>
+
+            <button id="btnDownload" type="button" class="btn btn--accent" disabled>
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                <span>Export PNG</span>
+            </button>
+        </div>
+
+        <div class="caption__buttons">
+            <button type="button" class="capbtn" id="winMin" title="Minimize" aria-label="Minimize">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1">
+                    <path d="M0 5h10" />
+                </svg>
+            </button>
+            <button type="button" class="capbtn" id="winMax" title="Maximize" aria-label="Maximize">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1" id="winMaxIcon">
+                    <rect x="0.5" y="0.5" width="9" height="9" rx="1.2" />
+                </svg>
+            </button>
+            <button type="button" class="capbtn capbtn--close" id="winClose" title="Close" aria-label="Close">
+                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.1">
+                    <path d="M0.5 0.5l9 9M9.5 0.5l-9 9" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- Compare viewport -->
+        <section class="stage">
+            <div class="stage__bar">
+                <div class="stage__meta">
+                    <span id="imageDimensions" class="mono">No image loaded</span>
+                    <span id="rawBadge" class="badge badge--raw hidden">DNG RAW</span>
+                    <span id="processingTimeBadge" class="badge badge--time hidden">0 ms</span>
+                </div>
+
+                <div class="stage__tools">
+                    <div class="segmented" role="group" aria-label="View mode">
+                        <button type="button" data-view="split" class="view-mode-btn is-active">Split View</button>
+                        <button type="button" data-view="denoised" class="view-mode-btn">Denoised</button>
+                        <button type="button" data-view="original" class="view-mode-btn">Original</button>
+                    </div>
+
+                    <div class="zoombar">
+                        <button id="btnZoomOut" type="button" title="Zoom out" aria-label="Zoom out">&#8722;</button>
+                        <span id="zoomLabel" class="zoomlabel mono">100%</span>
+                        <button id="btnZoomIn" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+                        <button id="btnZoomFit" type="button" class="zoomfit" title="Fit to screen">Fit</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="viewportContainer" class="viewport">
+                <div id="dropZone" class="dropzone">
+                    <div class="dropzone__icon" aria-hidden="true">
+                        <svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5z" />
+                        </svg>
+                    </div>
+                    <h2 class="dropzone__title">Drop a RAW (.DNG) or photo here</h2>
+                    <p class="dropzone__text">
+                        Native 8/10/12/14/16-bit DNG Bayer files, TIFF, PNG, JPEG and WebP.
+                        Everything is processed locally at full bit depth.
+                    </p>
+                    <div class="dropzone__actions">
+                        <button id="btnOpenFileHero" type="button" class="btn btn--accent">Select Photo / DNG File</button>
+                        <button id="btnSampleRawHero" type="button" class="btn">Try Simulated High-ISO Sample</button>
+                    </div>
+                </div>
+
+                <div id="processingOverlay" class="processing hidden">
+                    <div class="processing__ring"></div>
+                    <p id="processingLabel" class="processing__label">Demosaicing &amp; denoising…</p>
+                </div>
+
+                <div id="canvasStage" class="canvas-stage" style="transform: translate(0px, 0px) scale(1);">
+                    <canvas id="denoisedCanvas"></canvas>
+                    <div id="originalClipWrapper" style="clip-path: inset(0 50% 0 0);">
+                        <canvas id="originalCanvas"></canvas>
+                    </div>
+                </div>
+
+                <div id="labelOriginal" class="viewlabel viewlabel--original hidden">Original (noisy)</div>
+                <div id="labelDenoised" class="viewlabel viewlabel--denoised hidden">Denoised</div>
+
+                <div id="splitDivider" class="split-divider hidden" style="left: 50%;">
+                    <div class="split-divider__handle">
+                        <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div id="viewportHint" class="viewhint hidden">
+                    Drag divider to compare &middot; Scroll to zoom &middot; Drag image to pan
+                </div>
+            </div>
+        </section>
+
+        <!-- Control stack -->
+        <aside class="sidebar">
+            <div id="rawControlsPanel" class="card card--raw hidden">
+                <div class="card__head">
+                    <div class="card__titles">
+                        <div class="card__title">
+                            <span class="dot dot--raw"></span>
+                            <h2>DNG RAW Sensor Develop</h2>
+                        </div>
+                        <p class="card__sub">Sensor normalization, white balance and filmic tone curve.</p>
+                    </div>
+                    <div class="card__actions">
+                        <span id="rawSensorInfo" class="badge badge--raw">RGGB</span>
+                        <button type="button" class="iconbtn" data-reset="raw" title="Reset DNG RAW Develop" aria-label="Reset DNG RAW Develop">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderRawExposure">Exposure Compensation</label>
+                        <span id="valRawExposure" class="control__value">+0.0 EV</span>
+                    </div>
+                    <input type="range" id="sliderRawExposure" min="-2" max="3" step="0.1" value="0" style="--pct:40%">
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderRawShadows">Shadow Recovery (Tone Curve)</label>
+                        <span id="valRawShadows" class="control__value">15%</span>
+                    </div>
+                    <input type="range" id="sliderRawShadows" min="0" max="100" step="1" value="15" style="--pct:15%">
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderRawTemp">White Balance Temp</label>
+                        <span id="valRawTemp" class="control__value">Auto</span>
+                    </div>
+                    <input type="range" id="sliderRawTemp" min="-50" max="50" step="1" value="0" style="--pct:50%">
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderRawTint">White Balance Tint (G &#8596; M)</label>
+                        <span id="valRawTint" class="control__value">0</span>
+                    </div>
+                    <input type="range" id="sliderRawTint" min="-50" max="50" step="1" value="0" style="--pct:50%">
+                </div>
+            </div>
+
+            <!-- Stage 1 -->
+            <div class="card card--hot">
+                <div class="card__head">
+                    <div class="card__titles">
+                        <div class="card__title">
+                            <span class="dot dot--hot"></span>
+                            <h2>1. Hot &amp; Stuck Pixel Removal</h2>
+                        </div>
+                        <p class="card__sub">Detects isolated sensor spikes and hot photosites before demosaicing or chroma filtering.</p>
+                    </div>
+                    <div class="card__actions">
+                        <span class="stage-ms" id="msHot">&mdash;</span>
+                        <button type="button" class="iconbtn" data-reset="hot" title="Reset Hot &amp; Stuck Pixel Removal" aria-label="Reset Hot &amp; Stuck Pixel Removal">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                        <label class="switch">
+                            <input type="checkbox" id="toggleHotPixels" checked>
+                            <span class="switch__track"><span class="switch__thumb"></span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderHotThreshold">Impulse Sensitivity</label>
+                        <span id="valHotThreshold" class="control__value">65%</span>
+                    </div>
+                    <input type="range" id="sliderHotThreshold" min="5" max="100" step="1" value="65" style="--pct:63.2%">
+                </div>
+
+                <div class="statline">
+                    <span>Hot / stuck pixels repaired</span>
+                    <strong id="hotPixelsCount">0 px</strong>
+                </div>
+            </div>
+
+            <!-- Stage 2 -->
+            <div class="card card--chroma">
+                <div class="card__head">
+                    <div class="card__titles">
+                        <div class="card__title">
+                            <span class="dot dot--chroma"></span>
+                            <h2>2. Linear Chroma Denoise</h2>
+                        </div>
+                        <p class="card__sub">Removes colour mottle in linear light, before the tone curve, using the sensor's noise profile.</p>
+                    </div>
+                    <div class="card__actions">
+                        <span class="stage-ms" id="msChroma">&mdash;</span>
+                        <button type="button" class="iconbtn" data-reset="chroma" title="Reset Linear Chroma Denoise" aria-label="Reset Linear Chroma Denoise">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                        <label class="switch">
+                            <input type="checkbox" id="toggleChroma" checked>
+                            <span class="switch__track"><span class="switch__thumb"></span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderChromaStrength">Color Noise Removal</label>
+                        <span id="valChromaStrength" class="control__value">80%</span>
+                    </div>
+                    <input type="range" id="sliderChromaStrength" min="0" max="100" step="1" value="80" style="--pct:80%">
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderChromaDetail">Color Detail</label>
+                        <span id="valChromaDetail" class="control__value">65%</span>
+                    </div>
+                    <input type="range" id="sliderChromaDetail" min="0" max="100" step="1" value="65" style="--pct:65%">
+                </div>
+
+                <div class="control">
+                    <div class="control__head">
+                        <label for="sliderChromaNeutral">Shadow Neutralizer</label>
+                        <span id="valChromaNeutral" class="control__value">50%</span>
+                    </div>
+                    <input type="range" id="sliderChromaNeutral" min="0" max="100" step="1" value="50" style="--pct:50%">
+                </div>
+
+                <label class="option" for="toggleChromaAuto">
+                    <input type="checkbox" id="toggleChromaAuto" checked>
+                    <span>Auto strength from the sensor noise profile</span>
+                </label>
+            </div>
+
+            <!-- Stage 3 -->
+            <div class="card card--luma">
+                <div class="card__head">
+                    <div class="card__titles">
+                        <div class="card__title">
+                            <span class="dot dot--luma"></span>
+                            <h2>3. Luminance Grain Removal <span class="optional">(Optional)</span></h2>
+                        </div>
+                        <p class="card__sub">Off by default so fine texture and natural grain survive while colour noise disappears.</p>
+                    </div>
+                    <div class="card__actions">
+                        <span class="stage-ms" id="msLuma">&mdash;</span>
+                        <button type="button" class="iconbtn" data-reset="luma" title="Reset Luminance Grain Removal" aria-label="Reset Luminance Grain Removal">
+                            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                            </svg>
+                        </button>
+                        <label class="switch">
+                            <input type="checkbox" id="toggleLuma">
+                            <span class="switch__track"><span class="switch__thumb"></span></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="lumaControlGroup" class="control is-disabled">
+                    <div class="control__head">
+                        <label for="sliderLumaStrength">Luminance Smoothing</label>
+                        <span id="valLumaStrength" class="control__value">35%</span>
+                    </div>
+                    <input type="range" id="sliderLumaStrength" min="0" max="100" step="1" value="35" style="--pct:35%">
+                </div>
+            </div>
+
+            <button id="btnResetDefaults" type="button" class="resetall">Reset parameters to recommended defaults</button>
+        </aside>
+    </main>
+
+    <div id="toastBanner" class="toast hidden">
+        <span id="toastDot" class="toast__dot"></span>
+        <span id="toastMessage">Ready</span>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

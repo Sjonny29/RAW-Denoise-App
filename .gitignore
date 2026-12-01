@@ -1,0 +1,13 @@
+# Rust / Tauri build output
+/src-tauri/target/
+
+# Tauri generated schemas (recreated by tauri-build on first build)
+/src-tauri/gen/schemas/
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor / OS noise
+.DS_Store
+*.user
